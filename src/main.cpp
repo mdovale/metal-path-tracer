@@ -1,5 +1,6 @@
 #include "bmp.hpp"
 #include "color.hpp"
+#include "metal_host.hpp"
 #include "scene.hpp"
 
 #include <algorithm>
@@ -70,10 +71,9 @@ int main(int argc, char** argv) {
     if (useMetal) {
         threads = 1;
         std::cout << "Rendering using Metal" << std::endl;
-        std::cerr << "Metal rendering is not available\n";
-        return EXIT_FAILURE;
+    } else {
+        std::cout << "Rendering using CPU" << std::endl;
     }
-    std::cout << "Rendering using CPU" << std::endl;
 
     std::cout << "\nDimensions: [" << width << ", " << height << "]\tSamples: " << samples << "\tBounces: " << bounces
               << "\tThreads: " << threads << std::endl
@@ -83,16 +83,22 @@ int main(int argc, char** argv) {
     const Scene scene = makePreset(preset);
 
     const auto start = std::chrono::steady_clock::now();
-    const int workerCount = threads < 1 ? 0 : threads;
-    std::vector<std::thread> pool;
-    pool.reserve(static_cast<std::size_t>(workerCount));
-    for (int worker = 0; worker < workerCount; ++worker) {
-        pool.emplace_back([&, worker]() {
-            renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0);
-        });
-    }
-    for (std::thread& worker : pool) {
-        worker.join();
+    if (useMetal) {
+        if (!renderMetal(scene, image, samples, bounces, heatmap)) {
+            return EXIT_FAILURE;
+        }
+    } else {
+        const int workerCount = threads < 1 ? 0 : threads;
+        std::vector<std::thread> pool;
+        pool.reserve(static_cast<std::size_t>(workerCount));
+        for (int worker = 0; worker < workerCount; ++worker) {
+            pool.emplace_back([&, worker]() {
+                renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0);
+            });
+        }
+        for (std::thread& worker : pool) {
+            worker.join();
+        }
     }
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     std::cout << "\nRender time: " << std::floor(seconds * 1e4f) / 1e4f << " s\n";
