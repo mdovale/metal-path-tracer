@@ -2,6 +2,7 @@
 
 #include "brdf.hpp"
 #include "rng.hpp"
+#include "tonemap.hpp"
 
 #include <cfloat>
 
@@ -97,6 +98,7 @@ void renderCpu(const Camera& camera,
                 color += trace(ray, triangles, material, bounces, rng, environment);
             }
             color *= invSamples;
+            color = tonemap(color);
             image.set(x, y, color.x, color.y, color.z);
         }
     }

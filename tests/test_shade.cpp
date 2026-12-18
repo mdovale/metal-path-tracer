@@ -2,6 +2,7 @@
 #include "camera.hpp"
 #include "rng.hpp"
 #include "shade.hpp"
+#include "tonemap.hpp"
 #include "triangle.hpp"
 
 #include <cmath>
@@ -67,7 +68,8 @@ int main() {
     float g = 0.0f;
     float b = 0.0f;
     once.get(16, 8, r, g, b);
-    if (r != 0.8f || g != 0.4f || b != 0.2f) {
+    const glm::vec3 mapped = tonemap(material.albedo);
+    if (r != mapped.x || g != mapped.y || b != mapped.z) {
         return fail("lambert weight");
     }
 

@@ -1,6 +1,7 @@
 #include "brdf.hpp"
 #include "camera.hpp"
 #include "shade.hpp"
+#include "tonemap.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -92,7 +93,8 @@ int main() {
     Image lambert(32, 16);
     renderCpu(camera, lambert, {triangle}, diffuse, 1, 1, 1031u, glm::vec3(0.0f));
     lambert.get(16, 8, red, green, blue);
-    if (red != 0.8f || green != 0.4f || blue != 0.2f) {
+    const glm::vec3 mapped = tonemap(diffuse.albedo);
+    if (red != mapped.x || green != mapped.y || blue != mapped.z) {
         return fail("diffuse weight changed");
     }
 
