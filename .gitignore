@@ -1,0 +1,17 @@
+.DS_Store
+build/
+*.o
+*.air
+*.metallib
+output.bmp
+PathTracer
+tests/test_*
+
+# Local links (not part of this repo)
+.cursor/
+AGENTS.md
+CLAUDE.md
+docs/handoffs
+kickstart.md
+BACKLOG.md
+RESEARCH_NOTES.md
