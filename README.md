@@ -19,7 +19,7 @@ The executable writes `output.bmp`. Sample geometry is read from a sibling `path
 
 ## Thin lens
 
-`-L f,D,S,H,k` keeps the pinhole and adds a thin lens beside it. Lengths are millimetres. `k` is millimetres per scene unit. No `-L` is the pinhole. `-a` ignores `-L` and stays on the unjittered pinhole. Metal lens beauty is rejected until the generator is on the GPU. The CPU check is a knife edge, not a second evaluation of the formula: `make test` runs it.
+`-L f,D,S,H,k` keeps the pinhole and adds a thin lens beside it. Lengths are millimetres. `k` is millimetres per scene unit. No `-L` is the pinhole. `-a` ignores `-L` and stays on the unjittered pinhole. Metal uses the same lens ray. The check is a knife edge, not a second evaluation of the formula: `make test` runs it, and the Metal generator reproduces that table.
 
 ```
 v = f S / (S − f)
@@ -27,6 +27,12 @@ p = H / height
 ```
 
 The measured diameter is `4 sqrt(variance)` of that edge. On `f=50, D=25, S=2000, H=24, k=10` the gated distances stay within a relative error of 0.02, and the in-focus width stays within 0.25 px.
+
+`-A a,b,c,e,k` adds Seidel displacements in the film plane, in millimetres, default zero, CPU only. `make test-optics` also checks a three-line longitudinal color experiment and a scalar diffraction integral. The external residual is the third-order spherical term of the O'Shea and Bentley f/2.5 singlet, 1.1366 mm, against their exact marginal ray, 1.349656 mm. The difference is higher-order aberration, not agreement.
+
+## Walk
+
+The default Metal path keeps one owner per pixel. Generation, intersection, shading, and the linear sum are separate dispatches. Nodes are 32 bytes. The walker reads a 48-byte triangle and cannot see the 96-byte shading record. Compaction is the default schedule: on preset 1 it is faster than the dense split on all five paired runs (1.617 s versus 1.948 s). On preset 0 it costs 7%. Direction buckets were slower and are not the default. `-r hardware` uses the same hit record on this machine's Apple GPU family 10. Shared edges can choose the neighboring triangle. `./build/bench_trace` repeats the software variants.
 
 ## Presets
 
@@ -60,6 +66,8 @@ These frames are 1500×800, 100 samples, and 6 bounces. The heat maps are the sa
 | `-p` | 0 | Preset scene, from 0 to 2. |
 | `-a` | off | BVH heat map. Forces one sample, one bounce, and no pixel jitter. |
 | `-L` | off | `f,D,S,H,k`. Thin lens in millimetres, then millimetres per scene unit. |
+| `-A` | off | `a,b,c,e,k`. Seidel coefficients in millimetres. Requires `-L`. CPU only. |
+| `-r` | software | `software` or `hardware`. Hardware requires Metal and rejects `-a`. |
 
 `-a` ignores `-s` and `-b`. The console prints the dimensions, sample count, bounce count, and thread count, then a progress line, then the output path.
 

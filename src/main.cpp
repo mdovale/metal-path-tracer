@@ -1,5 +1,4 @@
 #include "bmp.hpp"
-#include "camera.hpp"
 #include "color.hpp"
 #include "metal_host.hpp"
 #include "scene.hpp"
@@ -17,7 +16,7 @@
 namespace {
 
 void printHelp() {
-    std::cout << "Options\n-d\t0: Metal (default), 1: CPU\n-w\t<width>\n-h\t<height>\n-s\t<samples>\n-t\t<threads>\n-b\t<bounces>\n-p\t<0|1|2>\tpreset scene\n-a\trender BVH heat map (only main ray, single sample, no jitter)\n-L\t<f,D,S,H,k>\tthin lens, millimetres and mm per scene unit\n";
+    std::cout << "Options\n-d\t0: Metal (default), 1: CPU\n-w\t<width>\n-h\t<height>\n-s\t<samples>\n-t\t<threads>\n-b\t<bounces>\n-p\t<0|1|2>\tpreset scene\n-a\trender BVH heat map (only main ray, single sample, no jitter)\n-L\t<f,D,S,H,k>\tthin lens, millimetres and mm per scene unit\n-A\t<a,b,c,e,k>\tSeidel coefficients in mm, requires -L, CPU only\n-r\tsoftware (default) or hardware\n";
 }
 
 }  // namespace
@@ -31,11 +30,13 @@ int main(int argc, char** argv) {
     int preset = 0;
     bool heatmap = false;
     bool useMetal = true;
+    bool hardware = false;
     bool sawLens = false;
+    bool sawSeidel = false;
     Lens lens;
 
     int opt = 0;
-    while ((opt = getopt(argc, argv, " w:h:s:b:t:p:ad:L:")) != -1) {
+    while ((opt = getopt(argc, argv, " w:h:s:b:t:p:ad:L:A:r:")) != -1) {
         switch (opt) {
         case 'w':
             width = std::atoi(optarg);
@@ -70,14 +71,49 @@ int main(int argc, char** argv) {
             sawLens = true;
             continue;
         }
+        case 'A': {
+            std::string error;
+            if (!parseSeidelOption(optarg, lens, error)) {
+                std::cerr << error << "\n";
+                return EXIT_FAILURE;
+            }
+            sawSeidel = true;
+            continue;
+        }
+        case 'r':
+            if (std::string(optarg) == "software") {
+                hardware = false;
+            } else if (std::string(optarg) == "hardware") {
+                hardware = true;
+            } else {
+                std::cerr << "intersector must be software or hardware\n";
+                return EXIT_FAILURE;
+            }
+            continue;
         default:
             printHelp();
             return EXIT_SUCCESS;
         }
     }
 
-    if (sawLens && useMetal && !heatmap) {
-        std::cerr << "Metal lens beauty is not available yet\n";
+    if (sawSeidel && !sawLens) {
+        std::cerr << "Seidel coefficients require -L\n";
+        return EXIT_FAILURE;
+    }
+    if (hardware && !useMetal) {
+        std::cerr << "hardware ray tracing requires the Metal device\n";
+        return EXIT_FAILURE;
+    }
+    if (hardware && heatmap) {
+        std::cerr << "heat maps use the software walker\n";
+        return EXIT_FAILURE;
+    }
+    if (sawSeidel && useMetal) {
+        std::cerr << "Seidel coefficients are a CPU reference\n";
+        return EXIT_FAILURE;
+    }
+    if (sawSeidel && heatmap) {
+        std::cerr << "heat maps keep the pinhole ray\n";
         return EXIT_FAILURE;
     }
     if (heatmap) {
@@ -90,6 +126,15 @@ int main(int argc, char** argv) {
     } else {
         std::cout << "Rendering using CPU" << std::endl;
     }
+    if (hardware) {
+        std::string note;
+        std::string error;
+        if (!metalHardwareNote(note, error)) {
+            std::cerr << error << "\n";
+            return EXIT_FAILURE;
+        }
+        std::cout << "Ray tracing device: " << note << "\n";
+    }
 
     std::cout << "\nDimensions: [" << width << ", " << height << "]\tSamples: " << samples << "\tBounces: " << bounces
               << "\tThreads: " << threads << std::endl
@@ -97,10 +142,18 @@ int main(int argc, char** argv) {
 
     Image image(width, height);
     const Scene scene = makePreset(preset);
+    const Lens* activeLens = sawLens ? &lens : nullptr;
 
     const auto start = std::chrono::steady_clock::now();
     if (useMetal) {
-        if (!renderMetal(scene, image, samples, bounces, heatmap)) {
+        TraceRequest request;
+        request.samples = samples;
+        request.bounces = bounces;
+        request.heatmap = heatmap;
+        request.schedule = productionSchedule();
+        request.backend = hardware ? TraceBackend::Hardware : TraceBackend::Software;
+        request.lens = activeLens;
+        if (!renderMetal(scene, image, request)) {
             return EXIT_FAILURE;
         }
     } else {
@@ -109,7 +162,7 @@ int main(int argc, char** argv) {
         pool.reserve(static_cast<std::size_t>(workerCount));
         for (int worker = 0; worker < workerCount; ++worker) {
             pool.emplace_back([&, worker]() {
-                renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0, sawLens ? &lens : nullptr);
+                renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0, activeLens);
             });
         }
         for (std::thread& worker : pool) {

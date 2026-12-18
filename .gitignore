@@ -9,6 +9,7 @@ PathTracer
 tests/test_*
 !tests/test_*.cpp
 !tests/test_*.hpp
+!tests/test_*.mm
 
 # Local links (not part of this repo)
 .cursor/
