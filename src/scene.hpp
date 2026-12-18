@@ -43,7 +43,8 @@ void renderScene(const Scene& scene,
                  int pixelBegin = 0,
                  int pixelStride = 1,
                  bool heatmap = false,
-                 bool reportProgress = false);
+                 bool reportProgress = false,
+                 const Lens* lens = nullptr);
 
 Scene makePreset(int preset);
 

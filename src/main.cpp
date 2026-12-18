@@ -1,4 +1,5 @@
 #include "bmp.hpp"
+#include "camera.hpp"
 #include "color.hpp"
 #include "metal_host.hpp"
 #include "scene.hpp"
@@ -16,7 +17,7 @@
 namespace {
 
 void printHelp() {
-    std::cout << "Options\n-d\t0: Metal (default), 1: CPU\n-w\t<width>\n-h\t<height>\n-s\t<samples>\n-t\t<threads>\n-b\t<bounces>\n-p\t<0|1|2>\tpreset scene\n-a\trender BVH heat map (only main ray, single sample, no jitter)\n";
+    std::cout << "Options\n-d\t0: Metal (default), 1: CPU\n-w\t<width>\n-h\t<height>\n-s\t<samples>\n-t\t<threads>\n-b\t<bounces>\n-p\t<0|1|2>\tpreset scene\n-a\trender BVH heat map (only main ray, single sample, no jitter)\n-L\t<f,D,S,H,k>\tthin lens, millimetres and mm per scene unit\n";
 }
 
 }  // namespace
@@ -30,9 +31,11 @@ int main(int argc, char** argv) {
     int preset = 0;
     bool heatmap = false;
     bool useMetal = true;
+    bool sawLens = false;
+    Lens lens;
 
     int opt = 0;
-    while ((opt = getopt(argc, argv, " w:h:s:b:t:p:ad:")) != -1) {
+    while ((opt = getopt(argc, argv, " w:h:s:b:t:p:ad:L:")) != -1) {
         switch (opt) {
         case 'w':
             width = std::atoi(optarg);
@@ -58,12 +61,25 @@ int main(int argc, char** argv) {
         case 'd':
             useMetal = std::atoi(optarg) == 0;
             continue;
+        case 'L': {
+            std::string error;
+            if (!parseLensOption(optarg, lens, error)) {
+                std::cerr << error << "\n";
+                return EXIT_FAILURE;
+            }
+            sawLens = true;
+            continue;
+        }
         default:
             printHelp();
             return EXIT_SUCCESS;
         }
     }
 
+    if (sawLens && useMetal && !heatmap) {
+        std::cerr << "Metal lens beauty is not available yet\n";
+        return EXIT_FAILURE;
+    }
     if (heatmap) {
         samples = 1;
         bounces = 1;
@@ -93,7 +109,7 @@ int main(int argc, char** argv) {
         pool.reserve(static_cast<std::size_t>(workerCount));
         for (int worker = 0; worker < workerCount; ++worker) {
             pool.emplace_back([&, worker]() {
-                renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0);
+                renderScene(scene, image, samples, bounces, 1031u, worker, workerCount, heatmap, worker == 0, sawLens ? &lens : nullptr);
             });
         }
         for (std::thread& worker : pool) {

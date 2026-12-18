@@ -42,7 +42,10 @@ tests/test_scene: tests/test_scene.cpp $(CORE) $(HDRS)
 tests/test_tonemap: tests/test_tonemap.cpp src/triangle.cpp src/shade.cpp src/image.cpp src/camera.cpp src/camera.hpp src/triangle.hpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_tonemap.cpp src/triangle.cpp src/shade.cpp src/image.cpp src/camera.cpp
 
-test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene
+tests/test_lens: tests/test_lens.cpp tests/measure.cpp src/camera.cpp src/camera.hpp
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_lens.cpp tests/measure.cpp src/camera.cpp
+
+test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene tests/test_lens
 	./tests/test_bmp
 	./tests/test_camera
 	./tests/test_shade
@@ -51,6 +54,7 @@ test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/te
 	./tests/test_bvh
 	./tests/test_tonemap
 	./tests/test_scene
+	./tests/test_lens
 
 clean:
-	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene PathTracer
+	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene tests/test_lens PathTracer

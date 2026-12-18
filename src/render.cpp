@@ -122,7 +122,8 @@ void renderScene(const Scene& scene,
                  int pixelBegin,
                  int pixelStride,
                  bool heatmap,
-                 bool reportProgress) {
+                 bool reportProgress,
+                 const Lens* lens) {
     std::uint32_t rng = seed;
     const int sampleCount = heatmap || samples < 1 ? 1 : samples;
     const int bounceCount = heatmap ? 1 : bounces;
@@ -145,6 +146,7 @@ void renderScene(const Scene& scene,
             continue;
         }
         glm::vec3 color(0.0f);
+        const bool lensBeauty = lens != nullptr && lens->enabled && !heatmap;
         for (int sample = 0; sample < sampleCount; ++sample) {
             float fragX = static_cast<float>(x);
             float fragY = static_cast<float>(y);
@@ -153,7 +155,13 @@ void renderScene(const Scene& scene,
                 fragX += 0.5f * (2.0f * jitter.x - 1.0f);
                 fragY += 0.5f * (2.0f * jitter.y - 1.0f);
             }
-            const Ray ray = primaryRay(scene.camera, static_cast<float>(image.width), static_cast<float>(image.height), fragX, fragY);
+            Ray ray;
+            if (lensBeauty) {
+                const glm::vec2 pupil = randomVec2(rng);
+                ray = lensRay(scene.camera, *lens, static_cast<float>(image.width), static_cast<float>(image.height), fragX, fragY, pupil.x, pupil.y);
+            } else {
+                ray = primaryRay(scene.camera, static_cast<float>(image.width), static_cast<float>(image.height), fragX, fragY);
+            }
             color += trace(ray, scene, bounceCount, rng);
         }
         color = tonemap(color * invSamples);

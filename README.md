@@ -17,6 +17,17 @@ The executable writes `output.bmp`. Sample geometry is read from a sibling `path
 - `path-tracer/models/viking-room/`
 - `path-tracer/environment/evening_road_01_puresky_2k.hdr`
 
+## Thin lens
+
+`-L f,D,S,H,k` keeps the pinhole and adds a thin lens beside it. Lengths are millimetres. `k` is millimetres per scene unit. No `-L` is the pinhole. `-a` ignores `-L` and stays on the unjittered pinhole. Metal lens beauty is rejected until the generator is on the GPU. The CPU check is a knife edge, not a second evaluation of the formula: `make test` runs it.
+
+```
+v = f S / (S − f)
+p = H / height
+```
+
+The measured diameter is `4 sqrt(variance)` of that edge. On `f=50, D=25, S=2000, H=24, k=10` the gated distances stay within a relative error of 0.02, and the in-focus width stays within 0.25 px.
+
 ## Presets
 
 These frames are 1500×800, 100 samples, and 6 bounces. The heat maps are the same resolution with one unjittered primary ray. The maximum BVH test counts are 267, 600, and 123.
@@ -48,6 +59,7 @@ These frames are 1500×800, 100 samples, and 6 bounces. The heat maps are the sa
 | `-t` | 10 | CPU workers. Ignored for Metal, which reports one thread. |
 | `-p` | 0 | Preset scene, from 0 to 2. |
 | `-a` | off | BVH heat map. Forces one sample, one bounce, and no pixel jitter. |
+| `-L` | off | `f,D,S,H,k`. Thin lens in millimetres, then millimetres per scene unit. |
 
 `-a` ignores `-s` and `-b`. The console prints the dimensions, sample count, bounce count, and thread count, then a progress line, then the output path.
 
