@@ -1,15 +1,20 @@
+GLM_PREFIX := $(shell brew --prefix glm)
 CXX := clang++
-CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc
+CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -I$(GLM_PREFIX)/include
 
 .PHONY: all test clean
 
-all: tests/test_bmp
+all: tests/test_bmp tests/test_camera
 
 tests/test_bmp: tests/test_bmp.cpp src/image.cpp src/bmp.cpp src/image.hpp src/bmp.hpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_bmp.cpp src/image.cpp src/bmp.cpp
 
-test: tests/test_bmp
+tests/test_camera: tests/test_camera.cpp src/camera.cpp src/camera.hpp
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_camera.cpp src/camera.cpp
+
+test: tests/test_bmp tests/test_camera
 	./tests/test_bmp
+	./tests/test_camera
 
 clean:
-	rm -f tests/test_bmp
+	rm -f tests/test_bmp tests/test_camera
