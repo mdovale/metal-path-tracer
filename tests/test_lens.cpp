@@ -226,8 +226,8 @@ int checkCli() {
     if (std::system("cmp output.bmp build/fused.UbuuZZ/cpu-1.bmp") != 0) {
         return fail("pinhole no longer matches the phase 0 CPU frame");
     }
-    if (std::system("./PathTracer -d 0 -w 8 -h 4 -p 2 -L 50,25,2000,24,10 >/tmp/lens-metal.txt 2>&1") == 0) {
-        return fail("Metal lens beauty should fail until the generator is ported");
+    if (std::system("./PathTracer -d 0 -w 8 -h 4 -p 2 -A 0.1,0,0,0,0 -L 50,25,2000,24,10 >/tmp/lens-seidel.txt 2>&1") == 0) {
+        return fail("Metal should reject Seidel coefficients");
     }
     return 0;
 }
