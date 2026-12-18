@@ -17,3 +17,7 @@ struct Image {
     void set(int x, int y, float r, float g, float b);
     void get(int x, int y, float& r, float& g, float& b) const;
 };
+
+// Nearest sample. Coordinates wrap with fract. An empty image or an out-of-range
+// index returns black.
+void sampleImage(const Image& image, float u, float v, float& r, float& g, float& b);

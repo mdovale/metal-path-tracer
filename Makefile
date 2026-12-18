@@ -1,10 +1,10 @@
 GLM_PREFIX := $(shell brew --prefix glm)
 CXX := clang++
-CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -I$(GLM_PREFIX)/include
+CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -Ivendor -I$(GLM_PREFIX)/include
 
 .PHONY: all test clean
 
-all: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf
+all: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load
 
 tests/test_bmp: tests/test_bmp.cpp src/image.cpp src/bmp.cpp src/image.hpp src/bmp.hpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_bmp.cpp src/image.cpp src/bmp.cpp
@@ -18,11 +18,15 @@ tests/test_shade: tests/test_shade.cpp src/triangle.cpp src/shade.cpp src/image.
 tests/test_brdf: tests/test_brdf.cpp src/triangle.cpp src/shade.cpp src/image.cpp src/bmp.cpp src/camera.cpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_brdf.cpp src/triangle.cpp src/shade.cpp src/image.cpp src/bmp.cpp src/camera.cpp
 
-test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf
+tests/test_load: tests/test_load.cpp src/load.cpp src/image.cpp
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_load.cpp src/load.cpp src/image.cpp
+
+test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load
 	./tests/test_bmp
 	./tests/test_camera
 	./tests/test_shade
 	./tests/test_brdf
+	./tests/test_load
 
 clean:
-	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf
+	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load

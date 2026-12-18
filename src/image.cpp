@@ -1,5 +1,6 @@
 #include "image.hpp"
 
+#include <cmath>
 #include <stdexcept>
 
 Image::Image(int widthIn, int heightIn) : width(widthIn), height(heightIn) {
@@ -29,4 +30,21 @@ void Image::get(int x, int y, float& r, float& g, float& b) const {
     r = rgb[i];
     g = rgb[i + 1u];
     b = rgb[i + 2u];
+}
+
+void sampleImage(const Image& image, float u, float v, float& r, float& g, float& b) {
+    r = 0.0f;
+    g = 0.0f;
+    b = 0.0f;
+    if (image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    u = u - std::floor(u);
+    v = v - std::floor(v);
+    const int x = static_cast<int>(u * static_cast<float>(image.width));
+    const int y = static_cast<int>(v * static_cast<float>(image.height));
+    if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
+        return;
+    }
+    image.get(x, y, r, g, b);
 }
