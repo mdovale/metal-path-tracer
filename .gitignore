@@ -5,7 +5,10 @@ build/
 *.metallib
 output.bmp
 PathTracer
+# Test binaries sit next to their sources. Keep the .cpp files.
 tests/test_*
+!tests/test_*.cpp
+!tests/test_*.hpp
 
 # Local links (not part of this repo)
 .cursor/
