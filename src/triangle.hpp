@@ -14,6 +14,7 @@ struct Triangle {
 struct Hit {
     glm::vec2 barycentric{0.0f};
     int index = -1;
+    int instance = -1;
 };
 
 glm::vec3 triangleMin(const Triangle& triangle);

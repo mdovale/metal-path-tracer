@@ -18,14 +18,17 @@ inline float randomFloat(std::uint32_t& state) {
 }
 
 inline glm::vec2 randomVec2(std::uint32_t& state) {
-    const double x = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
+    // Same right-to-left argument order as randomVec3.
     const double y = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
+    const double x = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
     return glm::vec2(static_cast<float>(x), static_cast<float>(y));
 }
 
 inline glm::vec3 randomVec3(std::uint32_t& state) {
-    const double x = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
-    const double y = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
+    // The reference constructs a vector from three hashes in one expression.
+    // That compiler evaluates the arguments right to left, so z is drawn first.
     const double z = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
+    const double y = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
+    const double x = static_cast<double>(pcgHash(state)) * (1.0 / 4294967296.0);
     return glm::vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
 }

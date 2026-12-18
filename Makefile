@@ -4,7 +4,7 @@ CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -Ivendor -I$(GLM_PREFI
 
 .PHONY: all test clean
 
-all: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load
+all: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh
 
 tests/test_bmp: tests/test_bmp.cpp src/image.cpp src/bmp.cpp src/image.hpp src/bmp.hpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_bmp.cpp src/image.cpp src/bmp.cpp
@@ -21,12 +21,16 @@ tests/test_brdf: tests/test_brdf.cpp src/triangle.cpp src/shade.cpp src/image.cp
 tests/test_load: tests/test_load.cpp src/load.cpp src/image.cpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_load.cpp src/load.cpp src/image.cpp
 
-test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load
+tests/test_bvh: tests/test_bvh.cpp src/scene.cpp src/bvh.cpp src/load.cpp src/image.cpp src/triangle.cpp src/camera.cpp
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_bvh.cpp src/scene.cpp src/bvh.cpp src/load.cpp src/image.cpp src/triangle.cpp src/camera.cpp
+
+test: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh
 	./tests/test_bmp
 	./tests/test_camera
 	./tests/test_shade
 	./tests/test_brdf
 	./tests/test_load
+	./tests/test_bvh
 
 clean:
-	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load
+	rm -f tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh
