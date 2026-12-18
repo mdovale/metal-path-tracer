@@ -62,7 +62,7 @@ int main() {
     Material material;
     material.albedo = glm::vec3(0.8f, 0.4f, 0.2f);
     Image once(32, 16);
-    renderLambert(camera, once, {triangle}, material, 1, 1, 1031u, glm::vec3(0.0f));
+    renderCpu(camera, once, {triangle}, material, 1, 1, 1031u, glm::vec3(0.0f));
     float r = 0.0f;
     float g = 0.0f;
     float b = 0.0f;
@@ -72,7 +72,7 @@ int main() {
     }
 
     Image empty(8, 4);
-    renderLambert(camera, empty, {}, material, 1, 1, 1031u, glm::vec3(0.0f));
+    renderCpu(camera, empty, {}, material, 1, 1, 1031u, glm::vec3(0.0f));
     empty.get(0, 0, r, g, b);
     if (r != 0.0f || g != 0.0f || b != 0.0f) {
         return fail("miss is black");
@@ -86,8 +86,8 @@ int main() {
     Image firstImage(24, 12);
     Image secondImage(24, 12);
     const glm::vec3 environment(0.2f, 0.3f, 0.4f);
-    renderLambert(camera, firstImage, {triangle}, material, 5, 3, 1031u, environment);
-    renderLambert(camera, secondImage, {triangle}, material, 5, 3, 1031u, environment);
+    renderCpu(camera, firstImage, {triangle}, material, 5, 3, 1031u, environment);
+    renderCpu(camera, secondImage, {triangle}, material, 5, 3, 1031u, environment);
     if (firstImage.rgb != secondImage.rgb) {
         return fail("frames differ");
     }

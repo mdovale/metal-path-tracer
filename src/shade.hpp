@@ -14,17 +14,18 @@ struct Material {
     float metalness = 0.0f;
     float roughness = 0.01f;
     glm::vec3 emissive{0.0f};
+    glm::vec3 f0{0.04f};
 };
 
 // Single-thread CPU trace. The stream starts at `seed` and walks pixels in
 // order, so two calls with the same arguments write the same image. Metalness
-// is ignored until the specular lobe is wired; every hit takes the Lambertian
-// weight, which is the albedo. A miss multiplies by `environment`.
-void renderLambert(const Camera& camera,
-                   Image& image,
-                   const std::vector<Triangle>& triangles,
-                   const Material& material,
-                   int samples,
-                   int bounces,
-                   std::uint32_t seed,
-                   const glm::vec3& environment);
+// of zero is Lambertian. Any other value is specular only. A miss multiplies
+// by `environment`.
+void renderCpu(const Camera& camera,
+               Image& image,
+               const std::vector<Triangle>& triangles,
+               const Material& material,
+               int samples,
+               int bounces,
+               std::uint32_t seed,
+               const glm::vec3& environment);

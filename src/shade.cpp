@@ -41,9 +41,26 @@ glm::vec3 trace(Ray ray,
         if (glm::dot(ray.direction, normal) > 0.0f) {
             normal = -normal;
         }
+        const glm::vec3 view = -ray.direction;
         const glm::vec2 xi = randomVec2(rng);
-        const glm::vec3 sampleDir = sampleCosine(xi, normal);
-        throughput *= material.albedo + material.emissive;
+        glm::vec3 sampleDir(0.0f);
+        glm::vec3 weight(0.0f);
+        if (material.metalness == 0.0f) {
+            sampleDir = sampleCosine(xi, normal);
+            weight = material.albedo;
+        } else {
+            const glm::vec3 half = sampleGgx(xi, normal, material.roughness);
+            sampleDir = glm::normalize(glm::reflect(-view, half));
+            const float nDotL = clampedDot(normal, sampleDir);
+            const float nDotV = clampedDot(normal, view);
+            const float nDotH = clampedDot(normal, half);
+            const float vDotH = clampedDot(view, half);
+            const glm::vec3 f0 = glm::mix(material.f0, material.albedo, material.metalness);
+            const glm::vec3 f = fresnelSchlick(vDotH, f0);
+            const float g = geometrySmith(nDotV, nDotL, material.roughness);
+            weight = specularWeight(f, g, vDotH, nDotV, nDotH);
+        }
+        throughput *= weight + material.emissive;
         ray.origin = point + 1e-4f * normal;
         ray.direction = sampleDir;
         ray.invDirection = 1.0f / sampleDir;
@@ -54,7 +71,7 @@ glm::vec3 trace(Ray ray,
 
 }  // namespace
 
-void renderLambert(const Camera& camera,
+void renderCpu(const Camera& camera,
                    Image& image,
                    const std::vector<Triangle>& triangles,
                    const Material& material,
