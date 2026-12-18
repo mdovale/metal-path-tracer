@@ -72,6 +72,28 @@ glm::vec3 trace(Ray ray,
 
 }  // namespace
 
+glm::vec3 Material::albedoAt(const glm::vec2& uv) const {
+    if (albedoTexture.width <= 0) {
+        return albedo;
+    }
+    float r = 0.0f;
+    float g = 0.0f;
+    float b = 0.0f;
+    sampleImage(albedoTexture, uv.x, uv.y, r, g, b);
+    return albedo * glm::vec3(r, g, b);
+}
+
+glm::vec3 Material::emissiveAt(const glm::vec2& uv) const {
+    if (emissiveTexture.width <= 0) {
+        return emissive;
+    }
+    float r = 0.0f;
+    float g = 0.0f;
+    float b = 0.0f;
+    sampleImage(emissiveTexture, uv.x, uv.y, r, g, b);
+    return emissive * glm::vec3(r, g, b);
+}
+
 void renderCpu(const Camera& camera,
                    Image& image,
                    const std::vector<Triangle>& triangles,

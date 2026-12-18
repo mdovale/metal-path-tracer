@@ -112,6 +112,7 @@ void finishCamera(Camera& camera, const glm::vec3& position) {
 
 Scene makePreset(int preset) {
     Scene scene;
+    scene.environment = loadHdr(siblingAsset("environment/evening_road_01_puresky_2k.hdr"));
     if (preset == 0) {
         finishCamera(scene.camera, 200.0f * glm::vec3(-1.0f, 0.2f, 0.05f));
         addStl(scene);
@@ -179,6 +180,8 @@ Scene makePreset(int preset) {
         scene.geometries.push_back(std::move(geometry));
         scene.materials.resize(1);
         scene.materials[0].emissive = glm::vec3(1.0f);
+        scene.materials[0].albedoTexture = loadTexture(siblingAsset("models/viking-room/albedo.png"));
+        scene.materials[0].emissiveTexture = loadTexture(siblingAsset("models/viking-room/emissive.png"));
         scene.instances.resize(1);
         const float rx = static_cast<float>(-0.5f * kPi);
         const float rz = static_cast<float>(0.15f * kPi);

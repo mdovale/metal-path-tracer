@@ -15,6 +15,11 @@ struct Material {
     float roughness = 0.01f;
     glm::vec3 emissive{0.0f};
     glm::vec3 f0{0.04f};
+    Image albedoTexture;
+    Image emissiveTexture;
+
+    glm::vec3 albedoAt(const glm::vec2& uv) const;
+    glm::vec3 emissiveAt(const glm::vec2& uv) const;
 };
 
 // Single-thread CPU trace. The stream starts at `seed` and walks pixels in

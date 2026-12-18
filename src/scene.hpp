@@ -30,7 +30,18 @@ struct Scene {
     std::vector<Instance> instances;
     std::vector<Material> materials;
     std::vector<BvhNode> tlas;
+    Image environment;
 };
+
+// Pixels where `index % stride == begin` share one PCG stream starting at `seed`.
+// One thread uses begin 0 and stride 1, which walks every pixel in order.
+void renderScene(const Scene& scene,
+                 Image& image,
+                 int samples,
+                 int bounces,
+                 std::uint32_t seed,
+                 int pixelBegin,
+                 int pixelStride);
 
 Scene makePreset(int preset);
 
