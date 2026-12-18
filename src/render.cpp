@@ -7,6 +7,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 
 namespace {
 
@@ -119,15 +120,30 @@ void renderScene(const Scene& scene,
                  int bounces,
                  std::uint32_t seed,
                  int pixelBegin,
-                 int pixelStride) {
+                 int pixelStride,
+                 bool heatmap,
+                 bool reportProgress) {
     std::uint32_t rng = seed;
-    const int sampleCount = samples < 1 ? 1 : samples;
+    const int sampleCount = heatmap || samples < 1 ? 1 : samples;
+    const int bounceCount = heatmap ? 1 : bounces;
     const int stride = pixelStride < 1 ? 1 : pixelStride;
     const float invSamples = 1.0f / static_cast<float>(sampleCount);
     const int pixelCount = image.width * image.height;
     for (int index = pixelBegin; index < pixelCount; index += stride) {
+        if (reportProgress && pixelCount > 0) {
+            std::cout << "\r" << static_cast<int>(101.0f * static_cast<float>(index) / static_cast<float>(pixelCount)) << "%";
+        }
         const int x = index % image.width;
         const int y = index / image.width;
+        if (heatmap) {
+            Ray ray = primaryRay(scene.camera, static_cast<float>(image.width), static_cast<float>(image.height), static_cast<float>(x), static_cast<float>(y));
+            Hit hit;
+            std::uint32_t tests = 0;
+            intersectScene(ray, scene, hit, tests);
+            const float count = static_cast<float>(tests);
+            image.set(x, y, count, count, count);
+            continue;
+        }
         glm::vec3 color(0.0f);
         for (int sample = 0; sample < sampleCount; ++sample) {
             float fragX = static_cast<float>(x);
@@ -138,7 +154,7 @@ void renderScene(const Scene& scene,
                 fragY += 0.5f * (2.0f * jitter.y - 1.0f);
             }
             const Ray ray = primaryRay(scene.camera, static_cast<float>(image.width), static_cast<float>(image.height), fragX, fragY);
-            color += trace(ray, scene, bounces, rng);
+            color += trace(ray, scene, bounceCount, rng);
         }
         color = tonemap(color * invSamples);
         image.set(x, y, color.x, color.y, color.z);

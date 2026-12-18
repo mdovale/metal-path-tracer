@@ -5,6 +5,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -13,6 +14,10 @@
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
+
+double elapsedSeconds(std::chrono::steady_clock::time_point start) {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+}
 
 glm::vec3 hsv(float t) {
     const glm::vec3 c0(0.834511f, -0.153764f, -0.139860f);
@@ -37,6 +42,7 @@ std::vector<T> reorder(const std::vector<T>& values, const std::vector<std::uint
 }
 
 void buildGeometry(Geometry& geometry) {
+    const auto start = std::chrono::steady_clock::now();
     std::vector<BuildPrim> prims(geometry.triangles.size());
     for (std::size_t i = 0; i < geometry.triangles.size(); ++i) {
         prims[i].bmin = triangleMin(geometry.triangles[i]);
@@ -53,6 +59,7 @@ void buildGeometry(Geometry& geometry) {
     }
     geometry.bvh = std::move(built.nodes);
     geometry.local = geometry.bvh.front().box;
+    std::cout << "BVH build time: " << std::floor(elapsedSeconds(start) * 1e4f) / 1e4f << " s\n";
     std::cout << "Nodes: " << geometry.bvh.size() << std::endl;
 }
 
@@ -82,6 +89,7 @@ void placeInstance(Instance& instance, const Geometry& geometry, const glm::vec3
 }
 
 void buildTlas(Scene& scene) {
+    const auto start = std::chrono::steady_clock::now();
     std::vector<BuildPrim> prims(scene.instances.size());
     for (std::size_t i = 0; i < scene.instances.size(); ++i) {
         prims[i].bmin = scene.instances[i].world.min;
@@ -91,7 +99,13 @@ void buildTlas(Scene& scene) {
     const BvhBuild built = buildBvh(prims);
     scene.instances = reorder(scene.instances, built.order);
     scene.tlas = built.nodes;
+    std::cout << "\nTLAS build time: " << std::floor(elapsedSeconds(start) * 1e4f) / 1e4f << " s\n";
     std::cout << "TLAS nodes: " << scene.tlas.size() << std::endl;
+}
+
+void finishObjects(Scene& scene, std::chrono::steady_clock::time_point objectStart) {
+    std::cout << "\nObject processing time: " << std::floor(elapsedSeconds(objectStart) * 1e4f) / 1e4f << " s\n";
+    buildTlas(scene);
 }
 
 void addStl(Scene& scene) {
@@ -111,6 +125,7 @@ void finishCamera(Camera& camera, const glm::vec3& position) {
 }  // namespace
 
 Scene makePreset(int preset) {
+    const auto objectStart = std::chrono::steady_clock::now();
     Scene scene;
     scene.environment = loadHdr(siblingAsset("environment/evening_road_01_puresky_2k.hdr"));
     if (preset == 0) {
@@ -136,7 +151,7 @@ Scene makePreset(int preset) {
         scene.instances[0].geometry = 0;
         scene.instances[1].geometry = 0;
         scene.instances[2].geometry = 0;
-        buildTlas(scene);
+        finishObjects(scene, objectStart);
         return scene;
     }
 
@@ -165,7 +180,7 @@ Scene makePreset(int preset) {
             scene.instances[static_cast<std::size_t>(i)].geometry = 0;
             scene.instances[static_cast<std::size_t>(i)].material = material;
         }
-        buildTlas(scene);
+        finishObjects(scene, objectStart);
         return scene;
     }
 
@@ -188,7 +203,7 @@ Scene makePreset(int preset) {
         placeInstance(scene.instances[0], scene.geometries[0], glm::vec3(0.0f), glm::vec3(rx, 0.0f, rz), 1.0f);
         scene.instances[0].geometry = 0;
         scene.instances[0].material = 0;
-        buildTlas(scene);
+        finishObjects(scene, objectStart);
         return scene;
     }
 

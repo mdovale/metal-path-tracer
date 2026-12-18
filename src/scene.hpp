@@ -40,8 +40,10 @@ void renderScene(const Scene& scene,
                  int samples,
                  int bounces,
                  std::uint32_t seed,
-                 int pixelBegin,
-                 int pixelStride);
+                 int pixelBegin = 0,
+                 int pixelStride = 1,
+                 bool heatmap = false,
+                 bool reportProgress = false);
 
 Scene makePreset(int preset);
 

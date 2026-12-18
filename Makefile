@@ -4,7 +4,10 @@ CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -Ivendor -I$(GLM_PREFI
 
 .PHONY: all test clean
 
-all: tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene
+all: PathTracer tests/test_bmp tests/test_camera tests/test_shade tests/test_brdf tests/test_load tests/test_bvh tests/test_tonemap tests/test_scene
+
+PathTracer: src/main.cpp $(CORE) src/bmp.cpp
+	$(CXX) $(CXXFLAGS) -o $@ src/main.cpp $(CORE) src/bmp.cpp
 
 tests/test_bmp: tests/test_bmp.cpp src/image.cpp src/bmp.cpp src/image.hpp src/bmp.hpp
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_bmp.cpp src/image.cpp src/bmp.cpp
