@@ -22,3 +22,6 @@ struct Ray {
 // fragX grows right and fragY grows up the buffer. There is no half-pixel shift:
 // an unjittered sample sits on the corner of the pixel.
 Ray primaryRay(const Camera& camera, float width, float height, float fragX, float fragY);
+
+// Right, up, and forward. Forward points from position toward target.
+void cameraBasis(const Camera& camera, glm::vec3& right, glm::vec3& up, glm::vec3& forward);
